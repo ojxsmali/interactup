@@ -1,0 +1,31 @@
+{
+  "name": "interactup-nexus",
+  "version": "1.0.0",
+  "description": "InteractUp website, reimagined",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/stats.test.js"
+  },
+  "author": "Ojas Mali",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@gsap/react": "^2.1.2",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.5"
+  },
+  "private": true
+}

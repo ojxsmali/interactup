@@ -52,6 +52,7 @@ export default function Stage({ ref, dare, onRealTalk, onWay }) {
   }
   const booth = useBooth({ scene, onRealTalk, setVoice, challenge: dare })
   const idle = booth.view === 'idle'
+  const line = booth.live.cue || booth.live.caption
 
   useEffect(() => {
     try {
@@ -210,9 +211,7 @@ export default function Stage({ ref, dare, onRealTalk, onWay }) {
                     {booth.dare.from} had {booth.dare.stood.toLocaleString('en-IN')}
                   </p>
                 )}
-                <p className="caption">
-                  <span>{booth.live.cue || booth.live.caption}</span>
-                </p>
+                <p className="caption">{line && <span>{line}</span>}</p>
                 <button className="quiet" data-act="stop" onClick={booth.finish}>
                   Finish early
                 </button>

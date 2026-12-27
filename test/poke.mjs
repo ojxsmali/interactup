@@ -2,6 +2,11 @@
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] })
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
+// The speech service listens to this computer's real mic, not the fake one
+await p.addInitScript(() => {
+  delete window.webkitSpeechRecognition
+  delete window.SpeechRecognition
+})
 const errors = []
 p.on('pageerror', e => errors.push(e.message))
 await p.goto('http://localhost:5199')

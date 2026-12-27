@@ -139,8 +139,8 @@ function cap(near, grow, tilt, reach, ragged = 0) {
 }
 
 // An open smile that curves up at the corners and follows the face round.
-function grin() {
-  const geo = new THREE.PlaneGeometry(2, 1, 12, 4),
+function grin(near) {
+  const geo = new THREE.PlaneGeometry(2, 1, near ? 12 : 4, near ? 4 : 1),
     p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -150,6 +150,31 @@ function grin() {
   }
   geo.computeVertexNormals()
   return geo
+}
+
+// A full beard. It follows the jaw from ear to ear and dips below the mouth, so the smile still shows.
+function beard() {
+  const around = 44,
+    down = 8,
+    at = [],
+    index = []
+  for (let j = 0; j <= down; j++)
+    for (let i = 0; i <= around; i++) {
+      const u = (i / around) * 2 - 1,
+        turn = Math.abs(u) ** 1.35 * 1.65,
+        top = -0.7 + 0.36 * smoothstep(turn, 0.34, 0.5) + 0.4 * smoothstep(turn, 0.8, 1.6),
+        t = j / down,
+        y = top + (-0.985 - top) * t,
+        r = Math.sqrt(1 - y * y),
+        thick = 1.012 + 0.1 * smoothstep(t, 0, 0.45) * (1 - 0.6 * smoothstep(turn, 0.9, 1.65)),
+        [fx, fy, fz] = face(Math.sign(u) * Math.sin(turn) * r, y, Math.cos(turn) * r)
+      at.push(fx * thick, HEAD.at + (fy - HEAD.at) * thick, fz * thick)
+      if (i && j) {
+        const k = j * (around + 1) + i
+        index.push(k - around - 2, k - 1, k, k - around - 2, k, k - around - 1)
+      }
+    }
+  return solid(at, index)
 }
 
 // A tube with a different thickness at every point.
@@ -193,8 +218,9 @@ export function bodyPieces(near) {
     head = (part, geo, [x, y, z]) => add(part, geo, x, y, z)
   add(PART.body, loft(OUTLINE, near ? 24 : 8, near ? 26 : 11))
   add(PART.head, skull(near))
-  add(PART.hair, cap(near, 1.13, -0.62, 0.56, 1), 0, HEAD.at + 0.012, -0.006)
-  add(PART.longHair, cap(near, 1.17, -0.9, 0.58, 0.18), 0, HEAD.at + 0.008, -0.012)
+  // The simple version has fewer corners, so it sits further out, or the scalp pokes through.
+  add(PART.hair, cap(near, near ? 1.13 : 1.23, -0.62, 0.56, 1), 0, HEAD.at + 0.012, -0.006)
+  add(PART.longHair, cap(near, near ? 1.17 : 1.27, -0.9, 0.58, 0.18), 0, HEAD.at + 0.008, -0.012)
   const fall = new THREE.SphereGeometry(1, near ? 20 : 6, near ? 14 : 5).scale(0.138, 0.235, 0.075)
   if (near) {
     const p = fall.attributes.position
@@ -214,16 +240,24 @@ export function bodyPieces(near) {
     add(PART.curls, new THREE.SphereGeometry(near ? 0.05 : 0.075, near ? 6 : 4, near ? 4 : 3), x * 0.118, HEAD.at + 0.03 + y * 0.15, z * 0.125 - 0.018)
   }
   add(PART.ponytail, limb([[0, 1.5, -0.105, 0.012], [0, 1.52, -0.15, 0.034], [0, 1.46, -0.195, 0.042], [0, 1.36, -0.2, 0.038], [0, 1.24, -0.175, 0.026], [0, 1.16, -0.165, 0.004]], near ? 8 : 4))
-  const scarf = cap(near, 1.2, -0.5, 0.62)
-  add(PART.scarf, scarf, 0, HEAD.at + 0.004, -0.008)
+  const [wrap, drop, loose] = near ? [34, 14, 1.17] : [9, 5, 1.25],
+    scarf = new THREE.SphereGeometry(1, wrap, drop, 0, Math.PI * 2, 0, Math.PI * 0.71),
+    cloth = scarf.attributes.position
+  // The edge tucks in against the skin, or you see behind it when a head turns.
+  for (let i = 0; i < cloth.count; i++) {
+    const tuck = 1 - 0.13 * (Math.floor(i / (wrap + 1)) / drop) ** 8
+    cloth.setXYZ(i, cloth.getX(i) * tuck, cloth.getY(i) * tuck, cloth.getZ(i) * tuck)
+  }
+  scarf.rotateX(-1.27).scale(HEAD.x * loose, HEAD.y * (loose - 0.05), HEAD.z * loose).computeVertexNormals()
+  add(PART.scarf, scarf, 0, HEAD.at + 0.004, -0.004)
   add(PART.scarf, limb([[0, 1.36, -0.055, 0.128, 0.09], [0, 1.24, -0.03, 0.108, 0.1], [0, 1.12, -0.005, 0.135, 0.11], [0, 1.03, 0.004, 0.205, 0.135], [0, 0.95, 0.002, 0.214, 0.144]], near ? 20 : 7))
   for (const side of [-1, 1]) {
     const eye = onFace(side * 0.36, 0.075)
     head(PART.eye, new THREE.SphereGeometry(near ? 0.0185 : 0.021, near ? 10 : 4, near ? 8 : 2).scale(1.12, 0.74, 0.62), [eye[0], eye[1], eye[2] - (near ? 0.0015 : -0.004)])
     add(PART.legs, limb([[side * 0.072, 0.72, 0, 0.076, 0.086], [side * 0.078, 0.55, 0.004, 0.07, 0.076], [side * 0.084, 0.36, 0.008, 0.055, 0.058], [side * 0.086, 0.2, 0, 0.052, 0.056], [side * 0.088, 0.06, -0.006, 0.043, 0.046]], near ? 9 : 4))
     add(PART.legs, new THREE.SphereGeometry(1, near ? 10 : 5, near ? 6 : 3).scale(0.046, 0.042, 0.105), side * 0.092, 0.03, 0.04)
+    head(PART.iris, new THREE.SphereGeometry(near ? 0.0098 : 0.0115, near ? 10 : 5, near ? 8 : 3).scale(1, 1.12, 0.6), [eye[0] - side * 0.001, eye[1], eye[2] + (near ? 0.0078 : 0.0135)])
     if (!near) continue
-    head(PART.iris, new THREE.SphereGeometry(0.0098, 10, 8).scale(1, 1.12, 0.6), [eye[0] - side * 0.001, eye[1], eye[2] + 0.0078])
     // A lid over the top of the eye, or it stares.
     head(PART.head, new THREE.SphereGeometry(0.0205, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.32).scale(1.14, 0.82, 0.7).rotateX(0.38), [eye[0], eye[1] + 0.0008, eye[2] - 0.0012])
     add(PART.head, new THREE.SphereGeometry(0.027, 9, 8).scale(0.4, 1, 0.66).rotateY(side * 0.35), side * 0.111, 1.352, -0.008)
@@ -233,11 +267,11 @@ export function bodyPieces(near) {
     add(PART.glasses, new THREE.CylinderGeometry(0.0018, 0.0018, 0.125, 4).rotateX(Math.PI / 2).rotateY(-side * 0.32), side * 0.089, eye[1] + 0.006, 0.072)
     add(PART.earring, new THREE.SphereGeometry(0.0085, 8, 6), side * 0.113, 1.318, 0.002)
   }
+  // Everyone has been smiling all along. You only see it once the light reaches them.
+  add(PART.smile, grin(near))
   if (near) {
     add(PART.glasses, new THREE.CylinderGeometry(0.0022, 0.0022, 0.022, 5).rotateZ(Math.PI / 2), 0, 1.373, 0.139)
-    // Everyone near the stage has been smiling all along. You only see it once the light reaches them.
-    add(PART.smile, grin())
-    add(PART.beard, cap(true, 1.055, 2.5, 0.3), 0, HEAD.at - 0.002, -0.001)
+    add(PART.beard, beard())
     head(PART.moustache, new THREE.TorusGeometry(0.03, 0.0058, 5, 12, 1.7).rotateZ(Math.PI / 2 - 0.85).translate(0, -0.029, 0).scale(1, 0.7, 0.8), onFace(0, -0.355, 0.004))
   }
   add(PART.seat, new THREE.BoxGeometry(0.62, 0.8, 0.09, 1, 1, 1), 0, 0.4, -0.36)

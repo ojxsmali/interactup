@@ -4,25 +4,32 @@ import Join from '../Join.jsx'
 import Loud from '../Loud.jsx'
 import { calm } from '../motion.js'
 
-const behavior = calm.matches ? 'auto' : 'smooth'
+const SWING = calm.matches ? 1 : 1000 // ms, a little longer than the doors take in the CSS
 
 // Thirteen doors along a corridor. Each one opens onto InteractUp's own clip of that group.
 export default function Circles({ way }) {
   const [goal, setGoal] = useState('')
   const [picked, setPicked] = useState(0)
   const hall = useRef(null)
+  const follow = useRef(0)
   const circle = CIRCLES[picked]
   const fits = (c, id) => !id || c.for.includes(id)
 
   function open(i) {
     setPicked(i)
-    const door = hall.current.children[i]
-    // On a phone the corridor scrolls, so the open door is brought to the middle once it has widened.
-    setTimeout(() => {
-      const { scrollWidth, clientWidth } = hall.current
-      if (scrollWidth > clientWidth + 4)
-        hall.current.scrollTo({ left: door.offsetLeft - (clientWidth - door.offsetWidth) / 2, behavior })
-    }, 60)
+    // On a phone the corridor scrolls. The doors keep changing width while they swing,
+    // so the open one is followed to the middle until everything has stopped.
+    const row = hall.current,
+      door = row.children[i],
+      from = row.scrollLeft,
+      began = performance.now()
+    cancelAnimationFrame(follow.current)
+    follow.current = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, (now - began) / SWING),
+        middle = door.offsetLeft - (row.clientWidth - door.offsetWidth) / 2
+      row.scrollLeft = from + (middle - from) * t * t * (3 - 2 * t)
+      if (t < 1) follow.current = requestAnimationFrame(step)
+    })
   }
   function choose(id) {
     setGoal(id)
@@ -52,7 +59,7 @@ export default function Circles({ way }) {
           ))}
         </div>
       </div>
-      <ul className="corridor" ref={hall}>
+      <ul className="corridor" ref={hall} onPointerDown={() => cancelAnimationFrame(follow.current)}>
         {CIRCLES.map((c, i) => (
           <li key={c.name} className={['bay', i === picked && 'open', !fits(c, goal) && 'dark'].filter(Boolean).join(' ')}>
             <i className="lamp" />

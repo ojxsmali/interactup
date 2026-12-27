@@ -356,9 +356,6 @@ a.quiet {
   font-weight: 650;
 }
 /* The shadow's burning cracks pass right behind this line */
-.caption span:empty {
-  display: none;
-}
 .caption span {
   padding: 0.12em 0.5em 0.02em;
   background: rgb(16 5 9 / 0.88);
@@ -1951,11 +1948,12 @@ details[open]::details-content {
   font: 600 clamp(1.15rem, 1.6vw, 1.55rem)/1 var(--display);
   white-space: nowrap;
 }
+/* Doors open into the room: outwards, one hides its neighbours and shows its name in reverse */
 .bay:not(.open) .door:hover {
-  transform: rotateY(-34deg);
+  transform: rotateY(34deg);
 }
 .bay.open .door {
-  transform: rotateY(-104deg);
+  transform: rotateY(90deg);
   pointer-events: none;
 }
 .door:focus-visible {

@@ -11,6 +11,11 @@ const b = await chromium.launch({
 
 async function run(name, opts) {
   const p = await (await b.newContext(opts)).newPage()
+  // The speech service listens to this computer's real mic, not the fake one
+  await p.addInitScript(() => {
+    delete window.webkitSpeechRecognition
+    delete window.SpeechRecognition
+  })
   p.on('pageerror', e => bad.push(`${name}: ${e.message}`))
   p.on(
     'console',

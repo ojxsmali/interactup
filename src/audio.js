@@ -301,7 +301,7 @@ export function listen(onText) {
       if (e.results[i].isFinal) done += e.results[i][0].transcript + ' '
       else now += e.results[i][0].transcript
     }
-    onText((done + now).replace(/\s+/g, ' '))
+    onText((done + now).replace(/\s+/g, ' ').trim()) // a lone space arrives before the first word
   }
   r.onerror = e => {
     if (e.error !== 'no-speech') blocked = true

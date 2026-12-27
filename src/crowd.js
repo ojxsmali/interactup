@@ -65,7 +65,7 @@ const POSE = `
     else if (is(16.)) on = like(9.);
     else if (is(17.)) on = like(10.);
     else if (is(18.)) on = holdsPhone() && isHero() < .5;
-    else if (is(19.)) on = like(2.) || like(4.);
+    else if (is(19.)) on = like(2.) || like(4.) || like(8.) || like(12.);
     else if (is(20.)) on = isWoman(style) && !like(10.);
     return on;
   }
@@ -211,6 +211,12 @@ function clothes(uniforms) {
 
 // Everyone's own look, picked at random.
 const any = list => list[(Math.random() * list.length) | 0]
+// Styles are dealt like cards, all of them before any comes round again, so neighbours don't look alike.
+let deck = []
+function deal() {
+  if (!deck.length) deck = Array.from({ length: STYLES }, (_, i) => i).sort(() => Math.random() - 0.5)
+  return deck.pop()
+}
 const blank = n => ({
   cloth: new Float32Array(n * 3),
   skin: new Float32Array(n * 3),
@@ -228,7 +234,7 @@ function dressUp(looks, n, place, hero) {
   looks.seat.set(place.elements.slice(12, 15), n * 3)
   looks.rank[n] = n / looks.rank.length
   looks.rnd[n] = Math.random()
-  looks.style[n] = hero ? 5 : Math.floor(Math.random() * STYLES)
+  looks.style[n] = hero ? 5 : deal()
 }
 function meshOf(geo, mat, looks, places, from, to) {
   const mesh = new THREE.InstancedMesh(geo, mat, to - from)

@@ -2191,7 +2191,7 @@ details[open]::details-content {
 .lineup button > span {
   align-self: end;
   padding: 0 0 0.9rem;
-  font: 600 clamp(1.05rem, 1.35vw, 1.35rem)/1 var(--display);
+  font: 600 clamp(0.875rem, 1.35vw, 1.35rem)/1 var(--display);
 }
 .lineup .lit button > span {
   color: var(--gold);
@@ -2289,6 +2289,9 @@ details[open]::details-content {
   }
   .lineup button {
     grid-template-rows: 270px 5.4rem;
+  }
+  .lineup button > span {
+    font-size: 1.05rem;
   }
   .ways {
     margin-top: 1.3rem;

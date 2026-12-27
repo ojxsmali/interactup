@@ -2176,6 +2176,8 @@ details[open]::details-content {
   width: auto;
   max-width: none;
   margin-bottom: -1.2rem;
+  /* The photos overlap, so the column under the pointer decides who gets the light */
+  pointer-events: none;
   transform-origin: 50% 100%;
   filter: brightness(0.34) sepia(0.5);
   transition:

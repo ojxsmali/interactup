@@ -8,14 +8,15 @@ const TURN = 3200 // ms each person has the light before it moves on
 // The curtain call: the spot goes along the line, or stays with whoever you choose.
 export default function Team() {
   const [lit, setLit] = useState(4)
-  const [mine, setMine] = useState(false) // true once the visitor has taken over the light
+  const [mine, setMine] = useState(false) // true once the visitor touches the line or picks someone
   const [here, setHere] = useState(false)
   const line = useRef(null)
   const person = TEAM[lit]
 
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setHere(e.isIntersecting), { threshold: 0.4 })
-    seen.observe(line.current)
+    // Opens once the heading reaches the middle of the screen, however short the screen is.
+    const seen = new IntersectionObserver(([e]) => setHere(e.isIntersecting), { rootMargin: '0px 0px -45% 0px' })
+    seen.observe(line.current.closest('section'))
     return () => seen.disconnect()
   }, [])
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function Team() {
           {person.role}. <em>{person.trait}.</em>
         </span>
       </p>
-      <ul className="lineup" ref={line}>
+      <ul className="lineup" ref={line} onPointerDown={() => setMine(true)}>
         {TEAM.map((m, i) => (
           <li key={m.name} style={{ '--size': m.size }} className={i === lit ? 'lit' : undefined}>
             <button aria-pressed={i === lit} onClick={light(i)} onPointerEnter={e => e.pointerType === 'mouse' && light(i)()}>

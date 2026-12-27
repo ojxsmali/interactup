@@ -17,6 +17,12 @@ export function isLooking(shapes, matrix) {
   return !turned && !tilted && !off
 }
 
+// How wide the smile is, 0 to 1.
+export function smileOf(shapes) {
+  const score = name => shapes.find(s => s.categoryName === name)?.score ?? 0
+  return (score('mouthSmileLeft') + score('mouthSmileRight')) / 2
+}
+
 const LEFT = [11, 15],
   RIGHT = [12, 16] // shoulder, wrist
 

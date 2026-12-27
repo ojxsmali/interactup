@@ -53,10 +53,10 @@ async function run(name, opts) {
     ),
   )
   await p.evaluate(() =>
-    document.querySelector('.circle').scrollIntoView({ behavior: 'instant', block: 'center' }),
+    document.querySelector('.corridor').scrollIntoView({ behavior: 'instant', block: 'center' }),
   )
   await p.waitForTimeout(1200)
-  if (!(await p.locator('.circle video').evaluate(v => v.currentTime > 0.2)))
+  if (!(await p.locator('.bay video').evaluate(v => v.currentTime > 0.2)))
     bad.push(`${name}: clip is not playing`)
   await p.screenshot({ path: `${out}${name}-clip.png` })
 }

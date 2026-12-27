@@ -1,13 +1,18 @@
 import { COMMUNITY, CONTACT } from '../content.js'
 import Loud from '../Loud.jsx'
 
-export default function Footer({ onStart }) {
+export default function Footer({ onStart, onKind }) {
   return (
     <footer className="field night finale" id="finale">
-      <Loud as="p">Your turn.</Loud>
-      <p className="lead">You don't have to be great to start, but you have to start to be great.</p>
+      <Loud as="p">Someone else is on next.</Loud>
+      <p className="lead">
+        They are behind the same curtain you were. Take a seat and be the one kind face they find.
+      </p>
       <div className="acts">
-        <button className="go" data-act="encore" onClick={onStart}>
+        <button className="go" data-act="kind" onClick={onKind}>
+          Take a seat
+        </button>
+        <button className="quiet" data-act="encore" onClick={onStart}>
           Take the mic
         </button>
         <a className="quiet" href={COMMUNITY} target="_blank" rel="noopener">

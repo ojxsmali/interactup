@@ -44,6 +44,7 @@ export const SECTIONS = [
       letters: [0, 26, 8, 38, 0, 30, 12, 36, 4, 22].map((top, i) => [top, top + (i % 2 ? 60 : 72)]),
     },
   },
+  { id: 'india', pose: stand([58, 100, 74, 92, 62, 86, 54, 70, 50, 64]) }, // cities on the map
   { id: 'partner', pose: stand([100, 88, 76, 64, 54, 54, 64, 76, 88, 100]) }, // two sides meet
   { id: 'team', pose: stand([72, 86, 78, 94, 82, 100, 88, 76, 92, 80]) }, // a group photo
   { id: 'questions', pose: stand([50, 50, 50, 50, 50, 50, 50, 58, 78, 100]) }, // a voice going up at the end

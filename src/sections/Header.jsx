@@ -6,6 +6,7 @@ const LINKS = [
   ['circles', 'Circles'],
   ['contests', 'Contests'],
   ['events', 'Events'],
+  ['india', 'Live projects'],
   ['partner', 'Colleges and companies'],
   ['team', 'Team'],
 ]

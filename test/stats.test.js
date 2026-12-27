@@ -116,3 +116,79 @@ test('looking away is not eye contact', async () => {
   assert.equal(isLooking([], facing(0.8)), false)
   assert.equal(isLooking([{ categoryName: 'eyeLookDownLeft', score: 0.9 }], facing(0)), false)
 })
+
+test('a smile is read from both corners of the mouth', async () => {
+  const { smileOf } = await import('../src/body.js')
+  const face = (left, right) => [
+    { categoryName: 'mouthSmileLeft', score: left },
+    { categoryName: 'mouthSmileRight', score: right },
+  ]
+  assert.equal(smileOf(face(0, 0)), 0)
+  assert.equal(smileOf(face(0.8, 0.6)), 0.7)
+  assert.equal(smileOf([]), 0)
+})
+
+test('a pause only counts after a good stretch of talking, and does not last for ever', async () => {
+  const { createPause } = await import('../src/ears.js')
+  const pause = createPause()
+  const run = (talking, seconds) => {
+    let held = 0
+    for (let i = 0; i < seconds * 10; i++) held += pause(talking, 0.1)
+    return held / 10
+  }
+  run(true, 2)
+  assert.equal(run(false, 2), 0, 'too early')
+  run(true, 2.5)
+  assert.equal(run(false, 0.4), 0, 'a breath is not a pause')
+  run(true, 2)
+  const held = run(false, 6)
+  assert.ok(held > 2.7 && held < 3.2, `held for ${held}`)
+  assert.equal(pause(true, 0.1), false)
+})
+
+test('the hall fills slowly at first and is full at the end', async () => {
+  const { standing, BREAKS, OPENS } = await import('../src/stats.js')
+  assert.equal(standing(0), 0)
+  assert.equal(standing(1), 1)
+  assert.ok(standing(0.5) < 0.5)
+  assert.ok(BREAKS < OPENS)
+})
+
+test('every kind of talk is matched with a real group', async () => {
+  const { CIRCLES } = await import('../src/content.js')
+  const groupFor = talk => analyse({ ...base, ...talk }).group
+  assert.equal(groupFor({ talkMs: 2000 }), 'Connect Circle')
+  assert.equal(groupFor({ longestSilenceMs: 6000 }), 'Fluency Sessions')
+  assert.equal(groupFor({ transcript: 'um uh basically actually chai' }), 'Fluency Sessions')
+  assert.equal(groupFor({ transcript: 'word '.repeat(90) }), 'Theatre Group')
+  assert.equal(groupFor({ talkMs: 9000 }), 'Theatre Group')
+  assert.equal(groupFor({}), 'Student Community')
+  const names = CIRCLES.map(c => c.name)
+  for (const g of ['Connect Circle', 'Fluency Sessions', 'Theatre Group', 'Student Community', 'InspireTalk'])
+    assert.ok(names.includes(g), g)
+})
+
+test('a challenge survives the trip through a link', async () => {
+  const { dareLink, readDare } = await import('../src/dare.js')
+  globalThis.location = { origin: 'https://x.test' }
+  const dare = { topic: 'Explain cricket to an alien.', stood: 3560, from: 'Ojas & Satej' }
+  assert.deepEqual(readDare(new URL(dareLink(dare)).hash), dare)
+  delete globalThis.location
+})
+
+test('an edited challenge link cannot invent a topic or an impossible crowd', async () => {
+  const { readDare } = await import('../src/dare.js')
+  for (const hash of ['', '#circles', '#stood=50', '#topic=99', '#topic=length', '#topic=-1'])
+    assert.equal(readDare(hash), null, hash)
+  for (const stood of ['6001', '-5', '1.5', 'many', '']) assert.equal(readDare(`#topic=1&stood=${stood}`).stood, 0)
+  assert.equal(readDare('#topic=1').from, 'Your friend')
+  assert.equal(readDare(`#topic=1&from=${'a'.repeat(80)}`).from.length, 24)
+})
+
+test('the result says who won', async () => {
+  const { versus } = await import('../src/dare.js')
+  const dare = { from: 'Ojas', stood: 3560 }
+  assert.equal(versus(dare, 3800), 'Ojas had 3,560. You beat that by 240.')
+  assert.equal(versus(dare, 1200), 'Ojas had 3,560. You were 2,360 short.')
+  assert.match(versus(dare, 3560), /tie/)
+})

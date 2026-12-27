@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CONTACT, PARTNERS } from '../content.js'
 import Loud from '../Loud.jsx'
 import { partnerMessage } from '../rules.js'
@@ -6,7 +6,7 @@ import { partnerMessage } from '../rules.js'
 // Long names get narrower letters first, then smaller ones.
 const fit = n => ({ '--s': Math.min(1, 20 / n) })
 
-export default function Partner() {
+export default function Partner({ way }) {
   const [kind, setKind] = useState('college')
   const [org, setOrg] = useState('')
   const [picks, setPicks] = useState([])
@@ -19,6 +19,9 @@ export default function Partner() {
     setKind(next)
     setPicks([])
   }
+  useEffect(() => {
+    if (way?.kind) choose(way.kind)()
+  }, [way])
   const toggle = pick => setPicks(type.picks.filter(p => (p === pick) !== picks.includes(p)))
 
   return (

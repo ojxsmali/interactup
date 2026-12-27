@@ -4,7 +4,7 @@
   "description": "InteractUp website, reimagined",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node prerender.mjs",
     "preview": "vite preview",
     "test": "node --test test/stats.test.js"
   },

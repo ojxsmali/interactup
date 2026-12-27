@@ -1,14 +1,29 @@
 import * as THREE from 'three'
 
-/* The shamiana: pleated cloth roof, velvet back curtain, bulbs along every rib */
+/* The shamiana: pleated cloth roof, velvet back wall, bulbs along every rib.
+   The roof can open like a flower, each strip turning on its outer edge. */
 export function tent() {
   const RIBS = 18,
     SPAN = 3.5,
     IN = 5,
     OUT = 86,
-    pos = [],
+    c = new THREE.Color(),
+    paint = new THREE.Color()
+  let pos = [],
     col = [],
-    c = new THREE.Color()
+    strip = []
+  const cloth = () => {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }),
+    )
+    mesh.material.color = paint
+    mesh.frustumCulled = false
+    return mesh
+  }
   const at = (i, j, seg, rings) => {
     const u = i / seg,
       r = IN + (OUT - IN) * (j / rings) ** 1.6,
@@ -28,8 +43,32 @@ export function tent() {
       c.set(Math.floor(i / 8) % 2 ? '#4e0c1b' : '#2c070f').multiplyScalar(
         0.72 + 0.28 * Math.abs(Math.cos(((i % 8) / 8) * Math.PI)),
       )
-      for (let k = 0; k < 6; k++) c.toArray(col, col.length)
+      for (let k = 0; k < 6; k++) {
+        c.toArray(col, col.length)
+        strip.push(((Math.floor(i / 8) + 0.5) / RIBS - 0.5) * SPAN)
+      }
     }
+  const roof = cloth(),
+    uOpen = { value: 0 }
+  roof.geometry.setAttribute('strip', new THREE.Float32BufferAttribute(strip, 1))
+  roof.material.onBeforeCompile = s => {
+    s.uniforms.uOpen = uOpen
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float strip; uniform float uOpen;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float late = abs(strip) * .22, turn = smoothstep(late, late + .6, uOpen) * -3.3;
+        vec2 away = vec2(sin(strip), -cos(strip));
+        float out_ = dot(transformed.xz, away);
+        vec2 arm = vec2(out_, transformed.y) - vec2(${OUT}., ${(10 + OUT * 0.31).toFixed(2)});
+        arm = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * arm;
+        transformed.xz += away * (arm.x + ${OUT}. - out_);
+        transformed.y = arm.y + ${(10 + OUT * 0.31).toFixed(2)} - 40. * smoothstep(.65, 1., uOpen);`,
+      )
+  }
+  pos = []
+  col = []
   for (let i = 0; i < 240; i++) {
     const a0 = (i / 240 - 0.5) * SPAN,
       a1 = ((i + 1) / 240 - 0.5) * SPAN,
@@ -38,14 +77,7 @@ export function tent() {
     c.set('#430a18').multiplyScalar(0.55 + 0.45 * Math.abs(Math.sin(i * 0.9)))
     for (let k = 0; k < 6; k++) c.toArray(col, col.length)
   }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  const cloth = new THREE.Mesh(
-    geo,
-    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }),
-  )
-  cloth.frustumCulled = false
+  const wall = cloth()
 
   const dots = [],
     far = []
@@ -68,11 +100,11 @@ export function tent() {
       uniforms: { uWarm: { value: 0 }, uPx: { value: 1 } },
       vertexShader: `attribute float far; uniform float uWarm, uPx; varying float vOn;
       void main() { vOn = smoothstep(far * .8, far * .8 + .2, uWarm); vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; gl_PointSize = uPx * (1.15 + vOn * .5) / -m.z; }`,
-      fragmentShader: `varying float vOn; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; vec3 c = vec3(1., .72, .22) * pow(1. - d, 2.2) * .8 + vec3(1., .93, .7) * smoothstep(.34, .22, d); gl_FragColor = vec4(pow(c, vec3(2.2)) * vOn * 1.8, 1.); }`,
+      fragmentShader: `varying float vOn; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; vec3 c = vec3(1., .61, .2) * pow(1. - d, 2.2) * .8 + vec3(1., .67, .3) * smoothstep(.34, .22, d); gl_FragColor = vec4(pow(c, vec3(2.2)) * vOn * 1.4, 1.); }`,
     }),
   )
   bulbs.frustumCulled = false
-  return { cloth, bulbs }
+  return { roof, wall, bulbs, paint, uOpen }
 }
 
 /* A shaft of stage light */
@@ -96,6 +128,37 @@ export function beam(color, height, radius) {
         'uniform vec3 uColor; uniform float uOn; varying vec3 vN, vV; varying float vY; void main() { float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.4); gl_FragColor = vec4(pow(uColor * e * (.05 + vY * .5) * uOn, vec3(1.7)), 1.); }',
     }),
   )
+}
+
+/* Stage smoke: sheets of drifting haze across the hall that catch the light */
+export function haze(sheets) {
+  const uniforms = { uTime: { value: 0 }, uOn: { value: 0 } }
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms,
+    vertexShader:
+      'varying vec2 vUv; varying float vDeep; void main() { vUv = uv; vec4 at = modelMatrix * vec4(position, 1.); vDeep = -at.z; gl_Position = projectionMatrix * viewMatrix * at; }',
+    fragmentShader: `uniform float uTime, uOn; varying vec2 vUv; varying float vDeep;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+      void main() {
+        vec2 p = vUv * vec2(7., 2.6) + vec2(uTime * .035 + vDeep, uTime * .012);
+        float n = noise(p) * .6 + noise(p * 2.3 + 4.) * .28 + noise(p * 4.9 + 9.) * .12;
+        float edge = smoothstep(0., .3, vUv.y) * smoothstep(1., .35, vUv.y);
+        gl_FragColor = vec4(vec3(.2, .115, .05) * smoothstep(.36, .9, n) * edge * uOn, 1.);
+      }`,
+  })
+  const group = new THREE.Group()
+  for (let i = 0; i < sheets; i++) {
+    const z = -16 - (i * 44) / sheets
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(-z * 3.2, 15).translate(0, -z * 0.27 + 4.5, z), material)
+    sheet.frustumCulled = false
+    group.add(sheet)
+  }
+  return { group, uniforms }
 }
 
 export function petals() {
@@ -131,7 +194,7 @@ export function microphone() {
   const g = new THREE.Group()
   const cv = document.createElement('canvas')
   cv.width = cv.height = 128
-  const x = cv.getContext('2d')
+  const x = cv.getContext('2d', { willReadFrequently: true })
   x.fillStyle = '#e9cf9c'
   x.fillRect(0, 0, 128, 128)
   x.strokeStyle = '#5a3d18'

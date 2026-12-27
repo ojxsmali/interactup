@@ -9,6 +9,15 @@ export const GOALS = {
   friends: 'make real friends',
 }
 
+// The quick way in: who you are, and the part of the page that is for you.
+export const WAYS = [
+  { who: 'a student', to: 'circles', goal: 'speak' },
+  { who: 'from a college', to: 'partner', kind: 'college' },
+  { who: 'from a company', to: 'partner', kind: 'company' },
+  { who: 'a founder', to: 'circles', goal: 'build' },
+  { who: 'a professional', to: 'circles', goal: 'hired' },
+]
+
 // Posters from the gallery on interactup.in
 export const EVENTS = [
   ['bain', 'Shailendra Singh, Vice President, Bain & Company'],
@@ -192,4 +201,64 @@ export const TEAM = [
   { name: 'Ananya', role: 'Core member', trait: 'Eloquent communicator', size: 0.68 },
   { name: 'Nikhil', role: 'Core member', trait: 'People-oriented', size: 0.9 },
   { name: 'Deven', role: 'Core member', trait: 'Resourceful strategist', size: 1.12 },
+]
+
+export const NUMBERS = [
+  ['6,000+', 'members'],
+  ['45+', 'campuses'],
+  ['120+', 'showcases'],
+  ['13', 'groups'],
+]
+
+// The five places interactup.in names for its mystery audits. at: longitude, latitude.
+export const CITIES = [
+  { name: 'Delhi NCR', at: [77.2, 28.6], also: 'The Hustle and Market challenge ran here too, in CP.' },
+  { name: 'Mumbai', at: [72.88, 19.08], label: 'left' },
+  { name: 'Bengaluru', at: [77.59, 12.97], label: 'low', also: 'The professionals meet up here too.' },
+  { name: 'Pune', at: [73.86, 18.52], label: 'right' },
+  { name: 'Kolkata', at: [88.36, 22.57] },
+]
+
+export const TRACKS = [
+  {
+    name: 'Mystery audits',
+    cities: true,
+    text: 'is where trained students have gone in as ordinary customers, then reported on the service they got.',
+  },
+  { name: 'Fixed asset audits', where: 'On site.', text: 'Students find, tag and check what a company owns, one item at a time.' },
+  { name: 'Stock audits', where: 'Warehouses and shops.', text: 'Students count what is really on the shelves and match it to the books.' },
+  { name: 'Youth research', where: 'All over India.', text: 'Field surveys and shop checks that show companies what young people want.' },
+  { name: 'Campus activation', where: '45+ campuses.', text: 'Product launches, outreach and awareness drives, run by students for students.' },
+  { name: 'Company contests', where: 'All over India.', text: 'Case leagues and competitions built and run for a company.' },
+]
+
+export const FAQ = [
+  [
+    'What is InteractUp?',
+    'InteractUp is a free public speaking, debate and leadership community in India. It has 6,000+ members across 45+ campuses, and 13 groups that cover speaking, theatre, careers, start-ups and friendships.',
+  ],
+  [
+    'How do I join?',
+    'Join the WhatsApp community. It is free, and the link is at the top of this page. Some groups, such as the fluency sessions and the theatre group, also have a short form of their own.',
+  ],
+  [
+    'Does it cost anything?',
+    'The community, the fluency batches, the debates and the international meets are free. The LinkedIn branding programme is paid.',
+  ],
+  [
+    'I freeze on stage. Is this for me?',
+    'Yes, it is built for you. You start in a small, friendly group and move up through short rounds: one-minute talks, debates, mock press, storytelling and theatre.',
+  ],
+  [
+    'Do I have to be a student, or in India?',
+    'No. Working professionals are welcome, and InteractUp International meets online every month, so you can join from anywhere.',
+  ],
+  [
+    'What do I get for winning?',
+    'A certificate with its own ID that anyone can verify, which you can add to your CV and LinkedIn. If you lose a round, your level is saved and you carry on from there.',
+  ],
+  [
+    'Can my college or company work with InteractUp?',
+    'Yes. Colleges can open a campus chapter for competitions, live projects and internships. Companies can ask for mystery audits, stock audits, fixed asset audits, youth research, campus activation and case competitions.',
+  ],
 ]

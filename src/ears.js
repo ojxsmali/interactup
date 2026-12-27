@@ -27,3 +27,23 @@ export function createEars() {
     return null
   }
 }
+
+const EARNED = 4 // seconds of talking before a pause counts
+const LANDS = 0.8 // seconds of silence before it reads as a pause and not a breath
+const HOLDS = 3 // seconds the hall waits for the next word
+
+// Spots a pause made on purpose: a good stretch of talking, then silence. True while it holds.
+export function createPause() {
+  let talked = 0,
+    silent = 0
+  return (talking, dt) => {
+    if (talking) {
+      if (silent >= LANDS) talked = 0
+      silent = 0
+      talked += dt
+      return false
+    }
+    silent += dt
+    return talked >= EARNED && silent >= LANDS && silent < LANDS + HOLDS
+  }
+}

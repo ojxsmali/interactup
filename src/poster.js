@@ -63,3 +63,21 @@ export async function drawPoster({ name, standing, topic, photo }) {
   ctx.strokeRect(32, 32, W - 64, H - 64)
   return new Promise(done => canvas.toBlob(done, 'image/png'))
 }
+
+// The print you buy at the exit of a ride: their photo in a card frame.
+export async function drawRidePhoto(view) {
+  await document.fonts.load('600 40px "Anek Latin Variable"')
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H + 60 }),
+    ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#f5eddf'
+  ctx.fillRect(0, 0, W, H + 60)
+  ctx.drawImage(view, 50, 50, W - 100, H - 170)
+  ctx.fillStyle = '#4e0c1b'
+  ctx.font = '600 74px "Bodoni Moda Variable"'
+  ctx.fillText('Stage fear is a ride.', 50, H - 20)
+  ctx.font = '600 34px "Anek Latin Variable"'
+  ctx.fillText('InteractUp', 52, H + 32)
+  ctx.textAlign = 'right'
+  ctx.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), W - 52, H + 32)
+  return new Promise(done => canvas.toBlob(done, 'image/png'))
+}

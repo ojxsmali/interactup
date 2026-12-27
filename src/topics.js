@@ -1,4 +1,5 @@
-const TOPICS = [
+// Challenge links hold a position in this list, so new topics go at the end.
+export const TOPICS = [
   'Your hostel room is now a museum. Give the tour.',
   'Convince us that Monday is the best day.',
   'The worst advice you ever followed.',

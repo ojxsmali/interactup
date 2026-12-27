@@ -4,7 +4,7 @@ const url = process.argv[2] ?? 'http://localhost:5199'
 const out = 'test/output/',
   errors = []
 const b = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] })
-const ids = ['streak', 'events', 'circles', 'contests', 'partner', 'team', 'questions']
+const ids = ['streak', 'events', 'circles', 'contests', 'india', 'partner', 'team', 'questions']
 async function run(name, opts) {
   const c = await b.newContext(opts),
     p = await c.newPage()
@@ -20,7 +20,7 @@ async function run(name, opts) {
   await p.goto(url)
   await p.waitForTimeout(800)
   const check = (ok, what) => ok || errors.push(`${name}: ${what}`)
-  check((await p.locator('.bulbs .on').count()) === 4, 'saved days should light 4 bulbs')
+  check((await p.locator('main .bulbs .on').count()) === 4, 'saved days should light 4 bulbs')
   const sheet = p.locator('.sheet').nth(4)
   await sheet.scrollIntoViewIfNeeded()
   await p.waitForTimeout(2600) // the posters are still landing before this
@@ -54,9 +54,9 @@ async function run(name, opts) {
   await p.keyboard.press('Escape')
   check(!(await p.locator('[data-poster]').isVisible()), 'Escape did not close the poster')
   await p.click('[data-goal=build]')
-  check((await p.locator('.flag:not(.up)').count()) === 4, 'goal filter should leave 4 pennants')
-  await p.locator('.flag', { hasText: 'Start-Up Group' }).click()
-  check((await p.textContent('[data-circle] h3')) === 'Start-Up Group', 'pennant did not open')
+  check((await p.locator('.bay:not(.dark)').count()) === 4, 'goal filter should leave 4 doors lit')
+  await p.locator('.door', { hasText: 'Start-Up Group' }).click()
+  check((await p.textContent('[data-circle] h3')) === 'Start-Up Group', 'door did not open')
   await p.locator('.bands summary').nth(1).click()
   await p.waitForTimeout(600)
   check((await p.locator('.bands details[open]').count()) === 1, 'only one contest should be open')

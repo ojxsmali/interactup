@@ -104,5 +104,20 @@ async function eyes() {
   await p.context().browser().close()
 }
 
-await Promise.all([arms(), eyes()])
+// A smile on camera should be enough, without touching the button.
+async function smile() {
+  const p = await open(
+    'smile',
+    ['-loop', '1', '-i', process.env.SMILE ?? 'public/team/nikhil.webp'],
+    'scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2',
+  )
+  await p.evaluate(() => document.querySelector('.finale [data-act=kind]').click())
+  await p.click('[data-act=camera]', { timeout: 9000 })
+  await p
+    .waitForSelector('.line', { timeout: 25000 })
+    .catch(() => bad.push('smile: the camera did not see it'))
+  await p.context().browser().close()
+}
+
+await Promise.all([arms(), eyes(), smile()])
 console.log(bad.length ? 'ERRORS\n' + bad.join('\n') : 'camera ok')

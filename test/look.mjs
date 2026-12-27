@@ -81,13 +81,13 @@ async function desktop() {
   await p.waitForTimeout(1200)
   await p.screenshot({ path: out + 'done.png' })
   console.log('result', (await p.innerText('[data-view=done]')).replace(/\n+/g, ' | '))
-  const lit = await p.locator('.bulbs .on').count(),
+  const lit = await p.locator('main .bulbs .on').count(),
     saved = await p.evaluate(() => localStorage.getItem('interactup-days'))
   if (lit !== 1 || JSON.parse(saved ?? '[]').length !== 1)
     errors.push(`a real talk should light and save one bulb: ${lit} ${saved}`)
   await p.reload()
   await p.waitForTimeout(500)
-  if ((await p.locator('.bulbs .on').count()) !== 1) errors.push('bulb was lost after a reload')
+  if ((await p.locator('main .bulbs .on').count()) !== 1) errors.push('bulb was lost after a reload')
   console.log('bulbs ok')
 }
 
@@ -117,7 +117,7 @@ async function mobile() {
   await p.keyboard.down('Space')
   await p.waitForTimeout(6000)
   await p.screenshot({ path: out + 'mobile-live.png' })
-  if (await p.locator('.bulbs .on').count()) errors.push('playing without a mic should not light a bulb')
+  if (await p.locator('main .bulbs .on').count()) errors.push('playing without a mic should not light a bulb')
   await p.keyboard.up('Space')
   await p.click('[data-act=stop]')
   await p.waitForTimeout(1200)

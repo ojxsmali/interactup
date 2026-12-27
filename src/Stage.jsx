@@ -3,11 +3,14 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Copy from './Copy.jsx'
-import { applause, dhol, heartSound, thumpSound } from './audio.js'
+import { applause, dhol, hearsWords, heartSound, shatterSound, soundIsOn, thumpSound } from './audio.js'
+import Kind from './Kind.jsx'
 import { calm } from './motion.js'
+import Replay from './Replay.jsx'
 import Result from './Result.jsx'
 import { createScene } from './scene.js'
 import { toTop } from './scroll.js'
+import Sound from './Sound.jsx'
 import Story from './Story.jsx'
 import { beatAt, LAST_BEAT } from './story.js'
 import { useBooth } from './useBooth.js'
@@ -17,16 +20,22 @@ const NO_SCENE = {
   thump: skip,
   burst: skip,
   flash: skip,
+  setAct: skip,
   setArms: skip,
   setBooth: skip,
   setCopy: skip,
+  setCourage: skip,
   setCrowd: skip,
+  setFrozen: skip,
+  setShow: skip,
+  setThrough: skip,
   setStory: skip,
+  setTalk: skip,
   setVoice: skip,
   snapshot: () => null,
 }
 
-export default function Stage({ ref, onRealTalk }) {
+export default function Stage({ ref, dare, onRealTalk, onWay }) {
   const track = useRef(null)
   const stage = useRef(null)
   const canvas = useRef(null)
@@ -34,28 +43,26 @@ export default function Stage({ ref, onRealTalk }) {
   const ready = useRef(null)
   const holder = useRef(null)
   const scene = useRef(NO_SCENE)
-  const sound = useRef(false)
-  const [soundOn, setSoundOn] = useState(false)
   const [flat, setFlat] = useState(false)
   const [beat, setBeat] = useState(0)
 
-  const booth = useBooth({
-    scene,
-    onRealTalk,
-    setVoice(v) {
-      document.documentElement.style.setProperty('--voice', v.toFixed(3)) // the clock and the logo use it
-      scene.current.setVoice(v)
-    },
-  })
+  const setVoice = v => {
+    document.documentElement.style.setProperty('--voice', v.toFixed(3)) // the clock and the logo use it
+    scene.current.setVoice(v)
+  }
+  const booth = useBooth({ scene, onRealTalk, setVoice, challenge: dare })
   const idle = booth.view === 'idle'
 
   useEffect(() => {
     try {
       scene.current = createScene(canvas.current, {
         onThump: thumpSound,
+        onShatter: shatterSound,
         onHeart(strength) {
-          if (stage.current.dataset.state !== 'idle') return
-          if (sound.current) heartSound(strength)
+          const { state } = stage.current.dataset
+          if (state === 'kind') return heartSound(strength)
+          if (state !== 'idle') return
+          if (soundIsOn()) heartSound(strength)
           if (!calm.matches)
             gsap.fromTo(
               heart.current,
@@ -79,7 +86,7 @@ export default function Stage({ ref, onRealTalk }) {
         const now = beatAt(p)
         scene.current.setStory(p)
         setBeat(now)
-        if (now === LAST_BEAT && before !== LAST_BEAT && sound.current) {
+        if (now === LAST_BEAT && before !== LAST_BEAT && soundIsOn()) {
           applause(1)
           dhol()
         }
@@ -105,6 +112,8 @@ export default function Stage({ ref, onRealTalk }) {
   }, [idle])
 
   useEffect(() => {
+    if (booth.view !== 'replay' && booth.view !== 'kind') scene.current.setShow(null)
+    scene.current.setTalk(booth.view)
     if (booth.view === 'ready') ready.current.focus({ preventScroll: true })
     if (booth.holding) holder.current.focus({ preventScroll: true })
   }, [booth.view, booth.holding])
@@ -118,7 +127,11 @@ export default function Stage({ ref, onRealTalk }) {
     booth.leave()
     toTop()
   }
-  useImperativeHandle(ref, () => ({ start, home }))
+  function beKind() {
+    toTop()
+    booth.beKind()
+  }
+  useImperativeHandle(ref, () => ({ start, home, beKind }))
 
   const hold = down => () => {
     booth.held.current = down
@@ -135,7 +148,7 @@ export default function Stage({ ref, onRealTalk }) {
       <div className={flat ? 'stage flat' : 'stage'} data-state={booth.view} ref={stage}>
         <canvas className="scene" aria-hidden="true" ref={canvas} />
 
-        {idle && <Story beat={beat} onStart={start} onCopy={booth.copyMe} heartRef={heart} />}
+        {idle && <Story beat={beat} dare={booth.dare} onStart={start} onCopy={booth.copyMe} onWay={onWay} heartRef={heart} />}
 
         {booth.view === 'copy' && <Copy scene={scene} onBack={home} />}
 
@@ -146,9 +159,10 @@ export default function Stage({ ref, onRealTalk }) {
             </h2>
             <div className="under">
               <p>
-                Speak for 30 seconds. The longer you keep talking, the more people stand. Shout to throw
-                petals, clap to flash the lights. Your voice is never recorded here; your browser's speech
-                service turns your words into text.
+                Speak for 30 seconds. Your voice breaks the shadow and the hall grows around you. Pause after a
+                good line and time stops. Shout for petals, clap for lights. You can hear yourself back later.
+                That recording stays in this tab and goes when you leave.
+                {hearsWords && " Your browser's speech service turns your words into text."}
               </p>
               <div className="acts">
                 <button
@@ -172,8 +186,8 @@ export default function Stage({ ref, onRealTalk }) {
                   onChange={e => booth.setCoachEyes(e.target.checked)}
                 />
                 <span>
-                  Coach my eye contact too. It uses your camera and an AI model that runs on this device, so
-                  the video never leaves it.
+                  Coach my eye contact too. An AI model on this device watches your camera, and the video never
+                  leaves it.
                 </span>
               </label>
             </div>
@@ -191,8 +205,13 @@ export default function Stage({ ref, onRealTalk }) {
                 <p className="count" data-count>
                   {booth.live.count.toLocaleString('en-IN')} standing
                 </p>
+                {booth.dare?.stood > 0 && (
+                  <p className="rival">
+                    {booth.dare.from} had {booth.dare.stood.toLocaleString('en-IN')}
+                  </p>
+                )}
                 <p className="caption">
-                  {booth.live.away ? 'Look up. They are still with you.' : booth.live.caption}
+                  <span>{booth.live.cue || booth.live.caption}</span>
                 </p>
                 <button className="quiet" data-act="stop" onClick={booth.finish}>
                   Finish early
@@ -223,10 +242,24 @@ export default function Stage({ ref, onRealTalk }) {
           <Result
             result={booth.result}
             topic={booth.topic}
+            dare={booth.dare}
             snapshot={() => scene.current.snapshot()}
             onAgain={start}
+            onReplay={booth.replay}
           />
         )}
+
+        {booth.view === 'replay' && (
+          <Replay
+            take={booth.take}
+            scene={scene}
+            setVoice={setVoice}
+            onKind={beKind}
+            onBack={booth.backToResult}
+          />
+        )}
+
+        {booth.view === 'kind' && <Kind scene={scene} onStart={start} onBack={home} />}
 
         {booth.holding && (
           <button
@@ -244,20 +277,7 @@ export default function Stage({ ref, onRealTalk }) {
             Hold to speak
           </button>
         )}
-        {idle && (
-          <button
-            className="hint"
-            data-act="sound"
-            aria-pressed={soundOn}
-            onClick={() => {
-              sound.current = !soundOn
-              setSoundOn(!soundOn)
-              if (!soundOn) heartSound(0.8)
-            }}
-          >
-            {soundOn ? 'Sound off' : 'Turn on the sound'}
-          </button>
-        )}
+        {idle && <Sound className="hint" />}
       </div>
     </div>
   )

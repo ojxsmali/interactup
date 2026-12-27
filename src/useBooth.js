@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { applause, audio, listen, openMic } from './audio.js'
-import { createEars } from './ears.js'
-import { analyse, CROWD, nextCrowd, SECONDS } from './stats.js'
+import { createEars, createPause } from './ears.js'
+import { analyse, BREAKS, CROWD, nextCrowd, SECONDS, standing } from './stats.js'
 import { MIN_TALK } from './streak.js'
 import { anotherTopic } from './topics.js'
 import { watchEyes } from './vision.js'
@@ -12,14 +12,16 @@ const WHY = {
   NotFoundError: 'We could not find a microphone. Plug one in, then try again.',
   NotReadableError: 'Another app is using your microphone. Close it, then try again.',
 }
-const START = { count: 0, clock: SECONDS, caption: '', away: false }
+const START = { count: 0, clock: SECONDS, caption: '', cue: '' }
 
-export function useBooth({ scene, setVoice, onRealTalk }) {
+export function useBooth({ scene, setVoice, onRealTalk, challenge }) {
   const [view, setView] = useState('idle')
   const [topic, setTopic] = useState('')
+  const [dare, setDare] = useState(challenge) // a friend's topic and score, until you pick another topic
   const [why, setWhy] = useState('')
   const [live, setLive] = useState(START)
   const [result, setResult] = useState(null)
+  const [take, setTake] = useState(null) // the last talk, kept in memory for the replay
   const [coachEyes, setCoachEyes] = useState(false)
   const [starting, setStarting] = useState(false)
   const [holding, setHolding] = useState(false)
@@ -30,8 +32,10 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
   function perform(id, mic, gaze, real) {
     let transcript = '',
       caption = '',
-      crowd = 0,
+      courage = 0,
+      broken = false,
       peak = 0,
+      passedAt = 0,
       talkMs = 0,
       quiet = 0,
       longest = 0,
@@ -48,11 +52,15 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
     setView('live')
     scene.current.thump()
 
-    const ears = createEars()
+    const ears = createEars(),
+      pause = createPause()
+    const frames = []
+    const stopTape = mic.record?.()
     const began = performance.now()
     let last = began
     const finish = () => {
       clearInterval(timer)
+      const sound = stopTape?.()
       mic.close()
       gaze?.close()
       words?.stop()
@@ -72,8 +80,10 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
         lit =
           r.talk >= MIN_TALK ? onRealTalk() : `Talk for ${MIN_TALK} seconds or more to light today's bulb.`
       setResult({ ...r, lit, real, watched: !!gaze })
+      setTake({ frames, sound })
       setView('done')
       scene.current.setCrowd(r.standing / CROWD)
+      scene.current.setFrozen(false)
       if (r.standing) applause(r.standing / CROWD)
     }
     // A timer, not animation frames, so the clock stays right if the tab is hidden.
@@ -85,7 +95,9 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
       const v = mic.level(),
         talking = v > 0.06,
         looking = gaze?.seen() ?? null,
-        heard = ears(v, dt)
+        heard = ears(v, dt),
+        // While the shadow stands, silence only feeds it. After that, a pause is yours to use.
+        frozen = pause(talking, dt) && broken
       if (talking) {
         talkMs += dt * 1000
         longest = Math.max(longest, quiet)
@@ -96,15 +108,32 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
       if (looking !== null) seenMs += dt * 1000
       if (looking) lookMs += dt * 1000
       awayFor = looking === false ? awayFor + dt : 0
-      crowd = nextCrowd(crowd, talking, quiet, dt)
+      if (!frozen) courage = nextCrowd(courage, talking, quiet, dt)
+      broken ||= courage >= BREAKS
+      const crowd = standing(courage)
       peak = Math.max(peak, crowd)
+      if (real && !passedAt && dare?.stood && peak * CROWD > dare.stood) {
+        passedAt = now
+        scene.current.burst()
+      }
+      frames.push({ t: (now - began) / 1000, voice: v, crowd, caption, heard })
       setVoice(v)
       scene.current.setCrowd(crowd)
+      scene.current.setCourage(courage)
+      scene.current.setFrozen(frozen)
       setLive({
         count: Math.round(crowd * CROWD),
         clock: Math.max(0, Math.ceil(SECONDS - (now - began) / 1000)),
         caption,
-        away: awayFor > 1.5,
+        cue: frozen
+          ? 'Hold it. They are waiting for your next word.'
+          : awayFor > 1.5
+            ? 'Look up. They are still with you.'
+            : !broken && (quiet > 1 || !caption)
+              ? 'It feeds on silence. Keep talking.'
+              : passedAt && now - passedAt < 2500
+                ? `${dare.from} is behind you now.`
+                : '',
       })
       if (now - began >= SECONDS * 1000) finish()
     }, 33)
@@ -147,9 +176,11 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
   return {
     view,
     topic,
+    dare,
     why,
     live,
     result,
+    take,
     coachEyes,
     setCoachEyes,
     starting,
@@ -158,19 +189,34 @@ export function useBooth({ scene, setVoice, onRealTalk }) {
     speak,
     holdToSpeak,
     finish: () => finishNow.current(),
-    newTopic: () => setTopic(anotherTopic),
+    newTopic() {
+      setDare(null)
+      setTopic(anotherTopic)
+    },
     open() {
       run.current++
       audio()
-      setTopic(anotherTopic)
+      setTake(null)
+      setTopic(dare?.topic ?? anotherTopic)
       setView('ready')
     },
     copyMe() {
       run.current++
       setView('copy')
     },
+    replay: () => setView('replay'),
+    backToResult() {
+      scene.current.setCrowd(result.standing / CROWD)
+      setView('done')
+    },
+    beKind() {
+      run.current++
+      audio()
+      setView('kind')
+    },
     leave() {
       run.current++
+      setTake(null)
       setView('idle')
     },
   }

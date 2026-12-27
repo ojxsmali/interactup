@@ -74,7 +74,7 @@ export default function Copy({ scene, onBack }) {
     <section className="view" data-view="copy">
       <h2 className="loud">Raise your hands.</h2>
       <div className="under">
-        <p>
+        <p className="plate">
           {state === 'failed'
             ? 'We could not open a camera, so use your mouse or finger. Move it up to raise their arms.'
             : 'All 6,000 people copy you, front row first. Use your camera, or move your mouse or finger up and down.'}

@@ -46,7 +46,7 @@ export function throwable(button, wall, { onTop, onOpen }) {
 
   on('pointerdown', e => {
     moved = false
-    if (e.button || !matchMedia('(min-width: 901px)').matches) return
+    if (e.button || !matchMedia('(min-width: 961px)').matches) return
     cancelAnimationFrame(raf)
     vx = vy = 0
     grab = { px: e.clientX, py: e.clientY, t: performance.now(), x0: e.clientX, y0: e.clientY }
